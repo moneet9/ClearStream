@@ -1,23 +1,29 @@
 version: 0.0
 os: linux
 files:
-  - source: /web/dist
-    destination: /var/www/clearstream
+  - source: docker-compose.yml
+    destination: /opt/clearstream/deploy
+  - source: Dockerfile
+    destination: /opt/clearstream
+  - source: image.env
+    destination: /opt/clearstream
+  - source: scripts
+    destination: /opt/clearstream/deploy/scripts
 file_exists_behavior: OVERWRITE
 hooks:
   BeforeInstall:
-    - location: deploy/scripts/before_install.sh
-      timeout: 120
+    - location: scripts/before_install.sh
+      timeout: 60
       runas: root
   AfterInstall:
-    - location: deploy/scripts/after_install.sh
-      timeout: 120
-      runas: root
-  ApplicationStart:
-    - location: deploy/scripts/application_start.sh
+    - location: scripts/after_install.sh
       timeout: 180
       runas: root
+  ApplicationStart:
+    - location: scripts/application_start.sh
+      timeout: 240
+      runas: root
   ValidateService:
-    - location: deploy/scripts/validate_service.sh
-      timeout: 120
+    - location: scripts/validate_service.sh
+      timeout: 240
       runas: root

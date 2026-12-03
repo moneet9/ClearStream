@@ -13,6 +13,9 @@ CREATE TABLE processed_events (
   symbol VARCHAR(32) NOT NULL,
   qty BIGINT NOT NULL,
   side VARCHAR(1) NOT NULL
+  ,payload TEXT NOT NULL,
+  kafka_partition INTEGER,
+  kafka_offset BIGINT
 );
 CREATE TABLE audit_log (
   id BIGSERIAL PRIMARY KEY,

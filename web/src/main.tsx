@@ -1,3 +1,4 @@
-import { createRoot } from 'react-dom/client';import { BrowserRouter,Navigate,Route,Routes } from 'react-router-dom';import { Layout } from './components/Layout';import { Overview } from './pages/Overview';import { Market } from './pages/Market';import { Audit } from './pages/Audit';import { Lab } from './pages/Lab';import './styles.css';
+import { createRoot } from 'react-dom/client';import { QueryClient,QueryClientProvider } from '@tanstack/react-query';import { BrowserRouter,Navigate,Route,Routes } from 'react-router-dom';import { Layout } from './components/Layout';import { Overview } from './pages/Overview';import { Market } from './pages/Market';import { Audit } from './pages/Audit';import { Lab } from './pages/Lab';import './styles.css';
 function App(){return <BrowserRouter><Routes><Route element={<Layout/>}><Route path="/" element={<Overview/>}/><Route path="/market" element={<Market/>}/><Route path="/audit" element={<Audit/>}/><Route path="/lab" element={<Lab/>}/><Route path="*" element={<Navigate to="/" replace/>}/></Route></Routes></BrowserRouter>};
-createRoot(document.getElementById('root')!).render(<App/>);
+const queryClient=new QueryClient({defaultOptions:{queries:{retry:1,refetchOnWindowFocus:false}}});
+createRoot(document.getElementById('root')!).render(<QueryClientProvider client={queryClient}><App/></QueryClientProvider>);

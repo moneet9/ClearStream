@@ -1,16 +1,49 @@
 version: 0.2
+env:
+  variables:
+    ECR_REPOSITORY: clearstream
 phases:
   install:
     runtime-versions:
+      corretto: 21
       nodejs: 20
+  pre_build:
     commands:
-      - cd web && npm install
+      - cd web && npm install --no-audit --no-fund && npm run build && cd ..
+      - mvn -B -f app/pom.xml test
+      - AWS_REGION_VALUE="${AWS_DEFAULT_REGION:-${AWS_REGION:-ap-south-1}}"
+      - AWS_ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+      - ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION_VALUE}.amazonaws.com"
+      - ECR_URI="${ECR_REGISTRY}/${ECR_REPOSITORY}"
+      - IMAGE_TAG="$(printf '%s' "$CODEBUILD_RESOLVED_SOURCE_VERSION" | cut -c 1-7)"
+      - printf 'AWS_REGION_VALUE=%s\nECR_REGISTRY=%s\nECR_URI=%s\nIMAGE_TAG=%s\n' "$AWS_REGION_VALUE" "$ECR_REGISTRY" "$ECR_URI" "$IMAGE_TAG" > /tmp/clearstream-build.env
+      - aws ecr get-login-password --region "$AWS_REGION_VALUE" | docker login --username AWS --password-stdin "$ECR_REGISTRY"
   build:
     commands:
-      - cd web && npm run build
-      - cd .. && chmod +x deploy/scripts/*.sh
+      - source /tmp/clearstream-build.env
+      - docker build --platform linux/amd64 -t "${ECR_URI}:${IMAGE_TAG}" -t "${ECR_URI}:latest" .
+  post_build:
+    commands:
+      - source /tmp/clearstream-build.env
+      - docker push "${ECR_URI}:${IMAGE_TAG}"
+      - docker push "${ECR_URI}:latest"
+      - mkdir -p deploy_artifact/scripts
+      - cp appspec.yml deploy_artifact/appspec.yml
+      - cp deploy/docker-compose.yml deploy_artifact/docker-compose.yml
+      - cp Dockerfile deploy_artifact/Dockerfile
+      - cp deploy/scripts/*.sh deploy_artifact/scripts/
+      - printf 'IMAGE_URI=%s:%s\n' "$ECR_URI" "$IMAGE_TAG" > deploy_artifact/image.env
+      - chmod 755 deploy_artifact/scripts/*.sh
+reports:
+  clearstream-unit-tests:
+    files:
+      - '**/surefire-reports/TEST-*.xml'
+    base-directory: app/target
+    file-format: JUNITXML
 artifacts:
+  base-directory: deploy_artifact
   files:
-    - appspec.yml
-    - deploy/scripts/**/*
-    - web/dist/**/*
+    - '**/*'
+cache:
+  paths:
+    - '/root/.m2/**/*'

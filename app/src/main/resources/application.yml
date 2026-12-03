@@ -25,6 +25,7 @@ management:
   endpoints.web.exposure.include: health,info,prometheus
   endpoint.health.show-details: when-authorized
   metrics.distribution.percentiles-histogram.clearstream.processing: true
+  metrics.distribution.percentiles.clearstream.processing: 0.5,0.95,0.99
 clearstream:
   kafka.topic: ${KAFKA_TOPIC:trade-events}
   kafka.dlq-topic: ${KAFKA_DLQ_TOPIC:trade-events.dlq}
