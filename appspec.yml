@@ -3,6 +3,10 @@ os: linux
 files:
   - source: docker-compose.yml
     destination: /opt/clearstream/deploy
+  - source: docker-compose.aws.yml
+    destination: /opt/clearstream/deploy
+  - source: monitoring
+    destination: /opt/clearstream/deploy/monitoring
   - source: Dockerfile
     destination: /opt/clearstream
   - source: image.env

@@ -6,6 +6,8 @@ services:
       dockerfile: Dockerfile
     ports:
       - "8080:8080"
+    volumes:
+      - local_checkpoint_data:/app/data
     environment:
       SERVER_PORT: 8080
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-local}
@@ -33,14 +35,11 @@ services:
       timeout: 5s
       start_period: 90s
       retries: 6
-    logging:
-      options:
-        max-size: 10m
-        max-file: "3"
 
   kafka:
     image: apache/kafka:3.9.1
     user: "0:0"
+    restart: unless-stopped
     environment:
       CLUSTER_ID: 4L6g3nShT-eMCtK--X86sw
       KAFKA_NODE_ID: 1
@@ -61,34 +60,25 @@ services:
     volumes:
       - kafka_data:/var/lib/kafka/data
     mem_limit: 448m
-    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
       interval: 15s
       timeout: 8s
       retries: 8
       start_period: 45s
-    logging:
-      options:
-        max-size: 10m
-        max-file: "3"
 
   redis:
     image: redis:7.4-alpine
     command: ["redis-server", "--appendonly", "yes", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction"]
     volumes:
       - redis_data:/data
-    mem_limit: 128m
     restart: unless-stopped
+    mem_limit: 128m
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 3s
       retries: 8
-    logging:
-      options:
-        max-size: 5m
-        max-file: "2"
 
   postgres:
     image: postgres:16-alpine
@@ -100,19 +90,46 @@ services:
     command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=30"]
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    mem_limit: 256m
     restart: unless-stopped
+    mem_limit: 256m
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-clearstream} -d clearstream"]
       interval: 10s
       timeout: 3s
       retries: 10
-    logging:
-      options:
-        max-size: 5m
-        max-file: "2"
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    profiles: ["monitoring"]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=3d"]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    mem_limit: 192m
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    profiles: ["monitoring"]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-clearstream-local-only}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_INSTALL_PLUGINS: ""
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana-datasource.yml:/etc/grafana/provisioning/datasources/clearstream.yml:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    mem_limit: 192m
+    restart: unless-stopped
 
 volumes:
   kafka_data:
   redis_data:
   postgres_data:
+  local_checkpoint_data:
+  prometheus_data:
+  grafana_data:

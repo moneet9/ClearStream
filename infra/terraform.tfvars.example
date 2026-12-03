@@ -1,0 +1,13 @@
+aws_region         = "ap-south-1"
+instance_type      = "t3.small"
+project_name       = "clearstream"
+my_ip              = "203.0.113.10/32"
+notification_email = "you@example.com"
+budget_limit_usd   = 5
+
+# Replace this with a unique password before applying. Do not commit terraform.tfvars.
+db_password = "ReplaceWithAUnique16CharSecret"
+
+enable_ssh = false
+# Only needed if enable_ssh = true; Session Manager is preferred.
+ssh_key_name = ""

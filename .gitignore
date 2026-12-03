@@ -1,0 +1,18 @@
+# Terraform local state and generated provider data
+infra/.terraform/
+infra/terraform.tfstate
+infra/terraform.tfstate.*
+infra/terraform.tfvars
+infra/*.tfplan
+infra/crash.log
+
+# Local runtime secrets, containers, and build output
+.env
+.env.*
+!.env.example
+deploy_artifact/
+data/
+**/node_modules/
+**/dist/
+**/target/
+**/.terraform/

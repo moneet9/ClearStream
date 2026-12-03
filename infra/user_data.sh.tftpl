@@ -1,0 +1,35 @@
+#!/bin/bash
+set -euxo pipefail
+dnf install -y docker ruby wget curl
+
+# AL2023 ships Docker but not the Compose CLI plugin; install the pinned official release.
+COMPOSE_VERSION="v2.39.4"
+install -d -m 0755 /usr/local/lib/docker/cli-plugins
+curl -fsSLo /usr/local/lib/docker/cli-plugins/docker-compose "https://github.com/docker/compose/releases/download/${COMPOSE_VERSION}/docker-compose-linux-x86_64"
+chmod 0755 /usr/local/lib/docker/cli-plugins/docker-compose
+
+# Ship Compose service stdout to the Terraform-created seven-day log group.
+cat > /etc/docker/daemon.json <<'DOCKER'
+{"log-driver":"awslogs","log-opts":{"awslogs-region":"${region}","awslogs-group":"/${project_name}/containers","awslogs-create-group":"false","awslogs-stream-prefix":"${project_name}","mode":"non-blocking","max-buffer-size":"4m"}}
+DOCKER
+systemctl enable --now docker
+docker compose version
+
+# Keep a small swap file to reduce abrupt OOM kills on the 2 GiB host.
+if ! swapon --show | grep -q '/swapfile'; then
+  fallocate -l 2G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=2048
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  grep -q '^/swapfile ' /etc/fstab || echo '/swapfile swap swap defaults 0 0' >> /etc/fstab
+fi
+
+# Amazon Linux 2023 includes SSM Agent; ensure Session Manager starts at boot.
+systemctl enable --now amazon-ssm-agent
+
+# Install the EC2/on-premises CodeDeploy agent from its regional public package bucket.
+cd /tmp
+curl -fsSLo codedeploy-install "https://aws-codedeploy-${region}.s3.${region}.amazonaws.com/latest/install"
+chmod +x codedeploy-install
+./codedeploy-install auto
+systemctl enable --now codedeploy-agent

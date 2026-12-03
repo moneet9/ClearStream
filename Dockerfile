@@ -18,6 +18,7 @@ RUN mvn -B -f app/pom.xml package -DskipTests
 FROM --platform=linux/amd64 eclipse-temurin:21-jre-alpine AS runtime
 WORKDIR /app
 RUN addgroup -S clearstream && adduser -S -G clearstream -u 10001 clearstream
+RUN mkdir -p /app/data && chown clearstream:clearstream /app/data
 COPY --from=app-build --chown=clearstream:clearstream /workspace/app/target/clearstream-1.0.0.jar /app/clearstream.jar
 USER 10001:10001
 EXPOSE 8080
