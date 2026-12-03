@@ -1,0 +1,16 @@
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      nodejs: 20
+    commands:
+      - cd web && npm install
+  build:
+    commands:
+      - cd web && npm run build
+      - cd .. && chmod +x deploy/scripts/*.sh
+artifacts:
+  files:
+    - appspec.yml
+    - deploy/scripts/**/*
+    - web/dist/**/*

@@ -1,0 +1,3 @@
+package com.clearstream.dedup;
+import static org.junit.jupiter.api.Assertions.*;import org.junit.jupiter.api.Test;
+class SlidingBloomFilterTest{@Test void insertedItemsNeverBecomeFalseNegatives(){var bloom=new SlidingBloomFilter(10000,.01,1000,0);for(int i=0;i<10000;i++)bloom.add("event-"+i,i);for(int i=0;i<10000;i++)assertTrue(bloom.mightContain("event-"+i,i));}@Test void oldGenerationExpiresAfterTwoRotations(){var bloom=new SlidingBloomFilter(1000,.01,1000,0);bloom.add("old",10);assertTrue(bloom.mightContain("old",1010));assertFalse(bloom.mightContain("old",2010));}@Test void configuredSizeUsesRequestedFalsePositiveRate(){var bloom=new SlidingBloomFilter(100000,.001,1000,0);assertTrue(bloom.bitCount()>1000000);}}

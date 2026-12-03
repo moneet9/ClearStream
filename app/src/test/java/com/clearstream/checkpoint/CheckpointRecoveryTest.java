@@ -1,0 +1,3 @@
+package com.clearstream.checkpoint;
+import static org.junit.jupiter.api.Assertions.*;import com.clearstream.api.TradeOrder;import com.clearstream.window.WindowAggregator;import org.junit.jupiter.api.Test;import org.springframework.mock.env.MockEnvironment;
+class CheckpointRecoveryTest{@Test void restoredOperatorStateProducesSameWindowDigest(){var env=new MockEnvironment();var clean=new WindowAggregator(env);for(int i=0;i<100;i++)clean.add(new TradeOrder("e"+i,"a","XYZ",TradeOrder.Side.B,10+i,20+i,10000+i*100));var checkpoint=clean.exportState();var recovered=new WindowAggregator(env);recovered.restore(checkpoint);assertEquals(clean.snapshots("XYZ","sliding"),recovered.snapshots("XYZ","sliding"));}}

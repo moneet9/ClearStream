@@ -1,0 +1,3 @@
+package com.clearstream.dedup;
+import java.time.Duration;import org.springframework.data.redis.core.StringRedisTemplate;import org.springframework.stereotype.Component;
+@Component public class RedisCommitStore implements CommitStore {private final StringRedisTemplate redis;private final Duration ttl;public RedisCommitStore(StringRedisTemplate r,org.springframework.core.env.Environment e){redis=r;ttl=Duration.ofDays(e.getProperty("clearstream.dedup.ttl-days",Long.class,7L));}public String putIfAbsent(String id,String fingerprint){String key="clearstream:dedup:"+id;Boolean inserted=redis.opsForValue().setIfAbsent(key,fingerprint,ttl);return Boolean.TRUE.equals(inserted)?null:redis.opsForValue().get(key);}}

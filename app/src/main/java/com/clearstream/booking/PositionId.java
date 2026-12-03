@@ -1,0 +1,3 @@
+package com.clearstream.booking;
+import jakarta.persistence.*;import java.io.Serializable;import java.util.Objects;
+@Embeddable public class PositionId implements Serializable {@Column(name="account_id",nullable=false)private String accountId;@Column(nullable=false)private String symbol;protected PositionId(){}public PositionId(String a,String s){accountId=a;symbol=s;}public String getAccountId(){return accountId;}public String getSymbol(){return symbol;}public boolean equals(Object o){return o instanceof PositionId p&&Objects.equals(accountId,p.accountId)&&Objects.equals(symbol,p.symbol);}public int hashCode(){return Objects.hash(accountId,symbol);}}
